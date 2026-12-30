@@ -1,13 +1,14 @@
 name: build
-on: [push, workflow_dispatch]
+on: [workflow_dispatch]
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: brew install ldid make
-      - run: git clone --recursive https://github.com/theos/theos.git "$HOME/theos"
-      - run: gmake package FINALPACKAGE=1 THEOS="$HOME/theos"
+      - run: unzip -o '*.zip' && cp -r OldSignalDots/Tweak.x OldSignalDots/Makefile OldSignalDots/control OldSignalDots/OldSignalDots.plist OldSignalDots/layout .
+      - uses: L1ghtmann/theos-build@main
+        with:
+          extra_args: FINALPACKAGE=1
       - uses: actions/upload-artifact@v4
         with:
           name: OldSignalDots-deb
