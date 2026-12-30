@@ -1,3 +1,3 @@
 **CarrierDots**
 
-a tweak powered by Claude
+tweak powered by Claude
