@@ -1,9 +1,0 @@
-Package: com.example.oldsignaldots
-Name: OldSignalDots
-Version: 1.1.0
-Architecture: iphoneos-arm64
-Description: Точки вместо полосок сигнала, как в iOS 7-10
-Maintainer: me
-Author: me
-Section: Tweaks
-Depends: mobilesubstrate, preferenceloader, firmware (>= 15.0)
