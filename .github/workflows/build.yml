@@ -1,0 +1,14 @@
+name: build
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install ldid make
+      - run: git clone --recursive https://github.com/theos/theos.git "$HOME/theos"
+      - run: gmake package FINALPACKAGE=1 THEOS="$HOME/theos"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OldSignalDots-deb
+          path: packages/*.deb
