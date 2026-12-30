@@ -2,9 +2,9 @@
 #import <objc/runtime.h>
 #import <notify.h>
 
-#define PREFS_ID CFSTR("com.example.oldsignaldots")
-#define NOTE_PREFS "com.example.oldsignaldots/prefs"   // Настройки -> SpringBoard
-#define NOTE_STATE "com.example.oldsignaldots/state"   // SpringBoard -> все процессы
+#define PREFS_ID CFSTR("com.cursedovych1.carrierdots")
+#define NOTE_PREFS "com.cursedovych1.carrierdots/prefs"   // Настройки -> SpringBoard
+#define NOTE_STATE "com.cursedovych1.carrierdots/state"   // SpringBoard -> все процессы
 
 static BOOL gEnabled = YES;
 static BOOL gShowEmpty = YES;
@@ -17,32 +17,32 @@ static CGFloat kRingWidth = 0.75;
 @property (nonatomic) NSInteger numberOfBars;
 @property (nonatomic) NSInteger numberOfActiveBars;
 @property (nonatomic, copy) UIColor *activeColor;
-- (void)osd_redraw;
+- (void)cd_redraw;
 @end
 
 static char kContainerKey;
 static NSHashTable *gViews;
 
-static CGFloat OSDWidth(void) {
+static CGFloat CDWidth(void) {
     return kDotCount * kDotSize + (kDotCount - 1) * kDotGap;
 }
 
 // Приложения в песочнице не могут надёжно читать настройки твика,
 // поэтому SpringBoard упаковывает их в одно число и раздаёт через notify state.
-static double OSDPref(CFStringRef key, double fallback) {
+static double CDPref(CFStringRef key, double fallback) {
     id value = CFBridgingRelease(CFPreferencesCopyAppValue(key, PREFS_ID));
     return value ? [value doubleValue] : fallback;
 }
 
-static void OSDPublish(void) {
+static void CDPublish(void) {
     CFPreferencesAppSynchronize(PREFS_ID);
     uint64_t s = 1;
-    s |= (uint64_t)(OSDPref(CFSTR("enabled"), 1) != 0) << 1;
-    s |= (uint64_t)(OSDPref(CFSTR("showEmpty"), 1) != 0) << 2;
-    s |= (uint64_t)lround(OSDPref(CFSTR("dotCount"), 5)) << 8;
-    s |= (uint64_t)lround(OSDPref(CFSTR("dotSize"), 5.5) * 10) << 16;
-    s |= (uint64_t)lround(OSDPref(CFSTR("dotGap"), 1.0) * 10) << 24;
-    s |= (uint64_t)lround(OSDPref(CFSTR("ringWidth"), 0.75) * 100) << 32;
+    s |= (uint64_t)(CDPref(CFSTR("enabled"), 1) != 0) << 1;
+    s |= (uint64_t)(CDPref(CFSTR("showEmpty"), 1) != 0) << 2;
+    s |= (uint64_t)lround(CDPref(CFSTR("dotCount"), 5)) << 8;
+    s |= (uint64_t)lround(CDPref(CFSTR("dotSize"), 5.5) * 10) << 16;
+    s |= (uint64_t)lround(CDPref(CFSTR("dotGap"), 1.0) * 10) << 24;
+    s |= (uint64_t)lround(CDPref(CFSTR("ringWidth"), 0.75) * 100) << 32;
 
     static int token = 0;
     if (!token) notify_register_check(NOTE_STATE, &token);
@@ -50,7 +50,7 @@ static void OSDPublish(void) {
     notify_post(NOTE_STATE);
 }
 
-static void OSDLoad(void) {
+static void CDLoad(void) {
     static int token = 0;
     if (!token) notify_register_check(NOTE_STATE, &token);
     uint64_t s = 0;
@@ -67,7 +67,7 @@ static void OSDLoad(void) {
 %hook _UIStatusBarCellularSignalView
 
 %new
-- (void)osd_redraw {
+- (void)cd_redraw {
     CALayer *container = objc_getAssociatedObject(self, &kContainerKey);
     if (!container) {
         container = [CALayer layer];
@@ -130,19 +130,19 @@ static void OSDLoad(void) {
 // расширяем место под индикатор, чтобы точки не наезжали на имя оператора
 - (CGSize)intrinsicContentSize {
     CGSize size = %orig;
-    if (gEnabled) size.width = OSDWidth();
+    if (gEnabled) size.width = CDWidth();
     return size;
 }
 
 - (CGSize)sizeThatFits:(CGSize)fits {
     CGSize size = %orig;
-    if (gEnabled) size.width = OSDWidth();
+    if (gEnabled) size.width = CDWidth();
     return size;
 }
 
 - (void)layoutSubviews {
     %orig;
-    [self osd_redraw];
+    [self cd_redraw];
 }
 
 - (void)didMoveToWindow {
@@ -171,15 +171,21 @@ static void OSDLoad(void) {
         if ([[NSBundle mainBundle].bundleIdentifier isEqualToString:@"com.apple.springboard"]) {
             int prefsToken;
             notify_register_dispatch(NOTE_PREFS, &prefsToken, dispatch_get_main_queue(), ^(int x) {
-                OSDPublish();
+                CDPublish();
             });
-            OSDPublish();
+            CDPublish();
+
+            // кнопка "Респринг" в настройках: SpringBoard завершается и запускается заново
+            int respringToken;
+            notify_register_dispatch("com.cursedovych1.carrierdots/respring", &respringToken, dispatch_get_main_queue(), ^(int x) {
+                exit(0);
+            });
         }
 
-        OSDLoad();
+        CDLoad();
         int stateToken;
         notify_register_dispatch(NOTE_STATE, &stateToken, dispatch_get_main_queue(), ^(int x) {
-            OSDLoad();
+            CDLoad();
             for (UIView *view in gViews.allObjects) {
                 [view invalidateIntrinsicContentSize];
                 [view setNeedsLayout];

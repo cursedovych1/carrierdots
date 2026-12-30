@@ -1,9 +1,12 @@
-Package: com.example.oldsignaldots
-Name: OldSignalDots
-Version: 1.1.0
+Package: com.cursedovych1.carrierdots
+Name: Carrierdots
+Version: 1.4.0
 Architecture: iphoneos-arm64
 Description: Точки вместо полосок сигнала, как в iOS 7-10
-Maintainer: me
-Author: me
+Maintainer: cursedovych1
+Author: cursedovych1
 Section: Tweaks
 Depends: mobilesubstrate, preferenceloader, firmware (>= 15.0)
+Conflicts: com.example.oldsignaldots
+Replaces: com.example.oldsignaldots
+Icon: file:///var/jb/Library/PreferenceLoader/Preferences/CarrierdotsIcon@3x.png
